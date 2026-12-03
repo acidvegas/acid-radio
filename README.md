@@ -61,7 +61,7 @@ python3 server.py --debug
 
 ### Docker
 
-`setup.sh` builds the image and runs it as an unprivileged user, publishing port 7000 on `127.0.0.1` only. The `music/` and `data/` directories are mounted from the repo directory so your library, votes and stream segments live outside the container. Run it again to rebuild after pulling changes.
+`setup.sh` builds the image and runs it as an unprivileged user, publishing port 7000 on `127.0.0.1` only. The container drops all capabilities, has a read-only root filesystem, 512M memory and 128 process limits, and its own Docker network so other containers on the host cannot reach it. The `music/` *(read-only)* and `data/` directories are mounted from the repo directory so your library, votes and stream segments live outside the container. Run it again to rebuild after pulling changes: the new image is built before the old container is replaced, so the stream stays up during the build. It also installs the off-air page from `down/` into `/var/www/radio.acid.vegas`, so it needs write access to `/var/www`.
 
 ```
 ./setup.sh
@@ -83,7 +83,7 @@ The music library is rescanned every 5 minutes, so you can add or remove files o
 
 ### Voting
 
-Listeners can thumbs-up or thumbs-down the current track. Votes are persisted to a SQLite database so they survive restarts. Each listener gets a unique client ID stored in their browser, and can only cast one vote per song *(toggling it off if they click again)*.
+Listeners can thumbs-up or thumbs-down the current track. Votes are persisted to a SQLite database so they survive restarts. Votes are keyed on the listener's IP address *(from nginx's `X-Real-IP`)*, so each IP gets one vote per song *(toggling it off if they click again)*, and only tracks in the library can be voted on.
 
 ### Vote to Skip
 
@@ -149,9 +149,9 @@ All endpoints return JSON unless otherwise noted.
 |:---------|:------------|
 | `/api/radio/now?sid=` | The track schedule: a list of entries, each with `artist`, `track`, `genre`, `folder`, `file`, `duration` and `pdt` *(the wall-clock time that track enters the stream)*, plus `server_time`. The `sid` parameter registers the session as an active listener. |
 | `/api/radio/listeners` | Active listener count. Returns `{"count": N}`. |
-| `/api/radio/votes?song=&client=` | Vote counts and the client's current vote for a song. |
+| `/api/radio/votes?song=` | Vote counts and the caller's current vote for a song. |
 | `/api/radio/lyrics?song=` | Timestamped lyrics for a track as `{"lines": [{"t", "text"}]}`, or an empty list when it has no `.lrc`. `song` is `folder/file.mp3`. |
-| `/api/radio/skip-info?ts=&client=` | Skip vote count, whether the client has voted, and remaining hourly skips. `ts` is the track's `pdt`. |
+| `/api/radio/skip-info?ts=` | Skip vote count, whether the caller has voted, and remaining hourly skips. `ts` is the track's `pdt`. |
 | `/api/debug` | Returns `{"debug": bool, "admin": bool}`: whether debug mode is on, and whether *this* caller is allowed to use the admin endpoints. The UI shows the admin buttons only when both are true. |
 | `/stream/playlist.m3u8` | The HLS media playlist. `/stream/segN.ts` serves the segments. |
 
@@ -171,8 +171,8 @@ The check reads `X-Real-IP`, which nginx overwrites with the true peer address, 
 
 | Endpoint | Body | Description |
 |:---------|:-----|:------------|
-| `/api/radio/vote` | `{"song", "client", "vote"}` | Cast a vote. `vote` is `"up"`, `"down"`, or `null` *(to remove)*. |
-| `/api/radio/vote-skip` | `{"ts", "client"}` | Vote to skip the current song. `ts` is the track's `pdt` from the schedule. |
+| `/api/radio/vote` | `{"song", "vote"}` | Cast a vote. `song` is `folder/file.mp3`, `vote` is `"up"`, `"down"`, or `null` *(to remove)*. |
+| `/api/radio/vote-skip` | `{"ts"}` | Vote to skip the current song. `ts` must be a track's `pdt` from the current schedule. |
 
 ## IRC Bot
 
@@ -225,6 +225,8 @@ server {
     }
 }
 ```
+
+The full config also sets security headers *(HSTS, a strict CSP and friends)* and serves the off-air page from `/var/www/radio.acid.vegas` on 502/503/504, so listeners see a styled "back in a minute" page instead of nginx's default error while the container restarts.
 
 Generate a cert with `sudo certbot certonly --standalone -d radio.acid.vegas`.
 
