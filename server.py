@@ -620,6 +620,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return True
         return ip.is_loopback or ip.is_private or ip.is_link_local
 
+    def voter_id(self):
+        '''Voter identity: the real client IP from nginx, since client-sent ids can be minted freely.'''
+        return self.headers.get('X-Real-IP', 'local').strip()
+
     def serve_json(self, data):
         self.respond(200, 'application/json', json.dumps(data).encode())
 
@@ -659,7 +663,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == '/api/radio/now':
             params = urllib.parse.parse_qs(parsed.query)
             sid = params.get('sid', [''])[0]
-            if sid:
+            if sid and len(sid) <= 64:
                 touch_listener(sid)
             self.serve_json(radio.now())
 
@@ -693,8 +697,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == '/api/radio/votes':
             params = urllib.parse.parse_qs(parsed.query)
             song = params.get('song', [''])[0]
-            client = params.get('client', [''])[0]
-            self.serve_json(votes.get(song, client))
+            self.serve_json(votes.get(song, self.voter_id()))
 
         elif path == '/api/radio/skip-info':
             params = urllib.parse.parse_qs(parsed.query)
@@ -703,7 +706,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except ValueError:
                 self.respond(400, 'text/plain', b'bad ts')
                 return
-            client = params.get('client', [''])[0]
+            client = self.voter_id()
             with skip_votes_lock:
                 voters = skip_votes.get(ts, set())
                 data = {
@@ -744,15 +747,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if body is None:
                 return
             song = body.get('song', '')
-            client = body.get('client', '')
+            client = self.voter_id()
             vote = body.get('vote')
             if vote not in ('up', 'down', None):
                 self.respond(400, 'text/plain', b'bad vote')
                 return
-            # Both land in the votes table as a primary key, so cap them rather
-            # than letting anyone grow the database with junk rows.
-            if not isinstance(song, str) or not isinstance(client, str) \
-                    or not song or len(song) > 512 or len(client) > 128:
+            # song lands in the votes table as a primary key, so only accept real
+            # library tracks rather than letting anyone grow the database with junk rows.
+            if not isinstance(song, str) or song not in {f'{folder}/{f}' for folder, f, _a, _g in radio.songs}:
                 self.respond(400, 'text/plain', b'bad key')
                 return
             self.serve_json(votes.cast(song, client, vote))
@@ -762,8 +764,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if body is None:
                 return
             ts = body.get('ts', 0)
-            client = body.get('client', '')
-            if not isinstance(ts, (int, float)):
+            client = self.voter_id()
+            # ts becomes a skip_votes key, so only accept a track actually on the schedule.
+            if ts not in [e['pdt'] for e in radio.now()['schedule']]:
                 self.respond(400, 'text/plain', b'bad ts')
                 return
             skipped = False

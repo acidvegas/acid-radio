@@ -16,5 +16,8 @@ OLD_IMAGE=$(docker images -q acid-radio)
 docker build --no-cache -t acid-radio .
 [ -n "$OLD_IMAGE" ] && [ "$OLD_IMAGE" != "$(docker images -q acid-radio)" ] && docker rmi "$OLD_IMAGE" || true
 
+# Give the container its own network so other containers on the default bridge cannot reach it
+docker network inspect acid-radio >/dev/null 2>&1 || docker network create acid-radio
+
 # Run the Docker container
-docker run -d --name acid-radio --restart unless-stopped --user 10001:10001 -p 127.0.0.1:7000:7000 -v "$PWD/music:/app/music" -v "$PWD/data:/app/data" acid-radio
+docker run -d --name acid-radio --restart unless-stopped --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:size=16m --memory 512m --pids-limit 128 --network acid-radio -p 127.0.0.1:7000:7000 -v "$PWD/music:/app/music:ro" -v "$PWD/data:/app/data" acid-radio
