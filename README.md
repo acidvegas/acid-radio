@@ -157,7 +157,7 @@ All endpoints return JSON unless otherwise noted.
 
 ### Admin Controls
 
-These three are restricted to the loopback address, private networks *(10/8, 172.16/12, 192.168/16)* and the Tailscale CGNAT range *(100.64/10)*. Requests arriving from a public address get a 403 regardless of whether `--debug` is set. The flag only controls whether the buttons are visible.
+These three are restricted to the loopback address and private networks *(10/8, 172.16/12, 192.168/16)*. Requests arriving from a public address get a 403 regardless of whether `--debug` is set. The flag only controls whether the buttons are visible.
 
 The check reads `X-Real-IP`, which nginx overwrites with the true peer address, so it cannot be forged by a client. A request with no such header is treated as local, which is only reachable by a process on the host itself when the port is published on `127.0.0.1`, as `setup.sh` does.
 

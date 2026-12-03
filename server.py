@@ -38,10 +38,6 @@ HLS_LIST_SIZE = 30  # 30 * 4s = 120s window, so deep-buffering clients have segm
 
 HOST = '0.0.0.0'
 PORT = 7000
-
-# Tailscale's CGNAT range. ipaddress.is_private excludes 100.64.0.0/10, so the
-# tailnet has to be allowed explicitly for the admin endpoints.
-TAILSCALE_NET = ipaddress.ip_network('100.64.0.0/10')
 DEBUG = False
 MAX_SKIPS_PER_HOUR = 3
 
@@ -620,8 +616,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
             ip = ipaddress.ip_address(raw.strip())
         except ValueError:
             return False
-        if ip in TAILSCALE_NET:
-            return True
         return ip.is_loopback or ip.is_private or ip.is_link_local
 
     def voter_id(self):
