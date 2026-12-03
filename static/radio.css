@@ -327,6 +327,11 @@ body.shake {
 	animation: btn-pulse 2s ease-in-out infinite;
 }
 
+a#tunein {
+	display: inline-block;
+	text-decoration: none;
+}
+
 #tunein:hover {
 	background: #10e020;
 	transform: scale(1.05);

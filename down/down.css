@@ -1,0 +1,103 @@
+/* Served by nginx while the acid-radio container is down, so it cannot lean on /radio.css or /fonts */
+@font-face {
+	font-family: 'Rubik Glitch';
+	font-display: swap;
+	src: url(/__down/rubikglitch-latin.woff2) format('woff2');
+}
+
+* {
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+}
+
+body {
+	background: #080808;
+	color: #c8c8c8;
+	font-family: 'Rubik Glitch', 'Impact', 'Arial Black', sans-serif;
+	height: 100vh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+}
+
+#splash {
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+}
+#freq {
+	font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+	font-size: 13px;
+	color: #333;
+	letter-spacing: 4px;
+}
+#title {
+	font-size: 100px;
+	line-height: 1;
+	color: #fff;
+	letter-spacing: 4px;
+	text-shadow: 0 0 40px rgba(16, 224, 32, 0.3);
+	position: relative;
+}
+#title::before,
+#title::after {
+	content: 'ACID\ARADIO';
+	white-space: pre;
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	overflow: hidden;
+}
+
+#title::before {
+	color: #fff;
+	text-shadow: -2px 0 #10e020;
+	animation: glitch-top 1.2s infinite linear alternate-reverse;
+	clip-path: inset(0 0 65% 0);
+}
+
+#title::after {
+	color: #fff;
+	text-shadow: 2px 0 #0daa1e;
+	animation: glitch-bottom 1s infinite linear alternate-reverse;
+	clip-path: inset(60% 0 0 0);
+}
+
+@keyframes glitch-top {
+	0%   { transform: translate(0); }
+	2%   { transform: translate(3px, -1px); }
+	4%   { transform: translate(-2px, 1px); }
+	6%   { transform: translate(0); }
+	40%  { transform: translate(0); }
+	42%  { transform: translate(-4px, 0); }
+	44%  { transform: translate(2px, 1px); }
+	46%  { transform: translate(0); }
+	80%  { transform: translate(0); }
+	82%  { transform: translate(5px, 0); }
+	84%  { transform: translate(-3px, -1px); }
+	86%  { transform: translate(0); }
+	100% { transform: translate(0); }
+}
+@keyframes glitch-bottom {
+	0%   { transform: translate(0); }
+	3%   { transform: translate(-3px, 1px); }
+	6%   { transform: translate(2px, 0); }
+	9%   { transform: translate(0); }
+	50%  { transform: translate(0); }
+	53%  { transform: translate(4px, 1px); }
+	56%  { transform: translate(-2px, 0); }
+	59%  { transform: translate(0); }
+	100% { transform: translate(0); }
+}
+#tagline {
+	font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+	font-size: 12px;
+	color: #555;
+	letter-spacing: 6px;
+	margin-top: 8px;
+}

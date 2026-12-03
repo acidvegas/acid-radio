@@ -163,6 +163,8 @@ STATIC_ROUTES = {
     '/favicon.ico':                             'favicon.ico',
     '/og.png':                                  'og.png',
     '/hls.min.js':                              'hls.min.js',
+    '/robots.txt':                              'robots.txt',
+    '/sitemap.xml':                             'sitemap.xml',
 }
 
 MIME_TYPES['.gif']  = 'image/gif'
@@ -174,6 +176,8 @@ MIME_TYPES['.json']  = 'application/json'
 MIME_TYPES['.m3u8']  = 'application/vnd.apple.mpegurl'
 MIME_TYPES['.ts']    = 'video/MP2T'
 MIME_TYPES['.woff2'] = 'font/woff2'
+MIME_TYPES['.txt']   = 'text/plain'
+MIME_TYPES['.xml']   = 'application/xml'
 
 
 def init_db():
@@ -716,8 +720,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 }
             self.serve_json(data)
 
-        else:
+        elif path.startswith('/api/'):
             self.respond(404, 'text/plain', b'not found')
+
+        else:
+            with open(os.path.join(STATIC_DIR, '404.html'), 'rb') as f:
+                self.respond(404, 'text/html', f.read())
 
     def read_json_body(self):
         '''Parsed JSON object from the request body, or None (a 400 is sent).'''

@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+Disallow: /stream/
+Sitemap: https://radio.acid.vegas/sitemap.xml
