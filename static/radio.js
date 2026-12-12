@@ -465,10 +465,25 @@ function setBackgroundForEntry(entry) {
 }
 
 
+// Shrink the artist name until its longest word fits on one line, so a long
+// word never wraps mid-word and leaves a stray letter on its own line.
+function fitArtist() {
+	artistEl.style.fontSize = '';
+	let size = parseFloat(getComputedStyle(artistEl).fontSize);
+	while (artistEl.scrollWidth > artistEl.clientWidth && size > 12) {
+		size -= 2;
+		artistEl.style.fontSize = size + 'px';
+	}
+}
+window.addEventListener('resize', fitArtist);
+document.fonts.ready.then(fitArtist);
+
+
 function onTrackChange(entry) {
 	activeEntry = entry;
 	artistEl.textContent = entry.artist;
 	artistEl.setAttribute('data-text', entry.artist);
+	fitArtist();
 	trackEl.textContent = entry.track;
 	genreEl.textContent = entry.genre || '';
 	updateMediaSession(entry.artist, entry.track, entry.genre);
@@ -644,6 +659,7 @@ tuneinBtn.onclick = async () => {
 	}
 	splash.classList.add('hidden');
 	radioEl.classList.remove('hidden');
+	fitArtist();
 	setupHls();
 	audio.play().catch(() => {});
 	await fetchSchedule();
@@ -699,6 +715,7 @@ carBtn.onclick = () => {
 	localStorage.setItem('acid_radio_car', carMode ? 'on' : 'off');
 	document.body.classList.toggle('car-mode', carMode);
 	carBtn.classList.toggle('active', carMode);
+	fitArtist();
 	applyHlsProfile();
 	if (carMode) {
 		clearBackground();

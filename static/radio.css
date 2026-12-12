@@ -374,7 +374,7 @@ a#tunein {
 	text-transform: uppercase;
 	letter-spacing: 2px;
 	text-shadow: 0 0 30px rgba(16, 224, 32, 0.25);
-	overflow-wrap: break-word;
+	overflow-wrap: normal;
 	word-break: normal;
 	max-width: 100%;
 	position: relative;
@@ -587,7 +587,6 @@ body.car-mode #listener-count-radio {
 
 body.car-mode #now-artist {
 	font-size: clamp(36px, 14vw, 100px);
-	overflow-wrap: normal;
 }
 
 body.car-mode #now-artist,
